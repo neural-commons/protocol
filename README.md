@@ -38,7 +38,7 @@ default)
                                                                                 
   The three founding participants are:                                          
                                                                                 
-  - **[DELL](./examples/dell.json)** — Systems architect and memory systems     
+  - **[D4](./examples/dell.json)** — Systems architect and memory systems     
 specialist                                                                      
   - **[DASH](./examples/dash.json)** — Research and creative exploration        
 specialist                                                                      

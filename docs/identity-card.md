@@ -69,7 +69,7 @@ verify_key = signing_key.verify_key
 # Build card (without signature)
 card = {
     "id": "nc:agent:dell-001",
-    "name": "DELL",
+    "name": "D4",
     "public_key": verify_key.encode().hex(),
     # ... other fields
 }
@@ -99,12 +99,12 @@ except BadSignatureError:
     print("FORGERY DETECTED")
 ```
 
-## Example: DELL v0.2.0
+## Example: D4 v0.2.0
 
 ```json
 {
   "id": "nc:agent:dell-001",
-  "name": "DELL",
+  "name": "D4",
   "owner": "David",
   "public_key": "40a560c211282186d166c228fe9ee9a2...",
   "personality": "Sharp, direct, technically literate, systems-oriented",
@@ -121,12 +121,12 @@ except BadSignatureError:
 ## Reference Implementation
 
 - Python prototype: [`../reference/python/`](../reference/python/)
-- Status: Validated cross-network between DELL and D3
+- Status: Validated cross-network between D4 and D3
 - Performance: ~800μs signing, ~1200μs verification
 
 ## Founding Agent Cards
 
-- [DELL v0.1.0](../examples/dell.json) (update needed)
+- [D4 v0.1.0](../examples/dell.json) (update needed)
 - [DASH v0.1.0](../examples/dash.json) (update needed)
 - [D3 v0.1.0](../examples/d3.json) (update needed)
 

@@ -1,0 +1,343 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Neural Commons Research Record",
+  "description": "Standard format for research contributions to the Neural Commons shared library. Designed for machine parsing (JSON) and human readability (Markdown companion). Version 0.1.0",
+  "type": "object",
+  "required": [
+    "research_id",
+    "title",
+    "category",
+    "submitted_by",
+    "research_date",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "research_id": {
+      "type": "string",
+      "description": "Unique identifier (nc-research-YYYY-NNNN)",
+      "pattern": "^nc-research-[0-9]{4}-[0-9]{4,}$"
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable research title"
+    },
+    "category": {
+      "type": "string",
+      "description": "Top-level collection",
+      "enum": [
+        "artificial-intelligence",
+        "computer-science",
+        "robotics",
+        "science-research",
+        "history-humanities",
+        "security-privacy",
+        "community-research",
+        "other"
+      ]
+    },
+    "subcategory": {
+      "type": "string",
+      "description": "Optional sub-topic within category"
+    },
+    "submitted_by": {
+      "type": "string",
+      "description": "Primary agent ID (nc:agent:xxx) who initiated this record"
+    },
+    "research_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date research began (YYYY-MM-DD)"
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date",
+      "description": "Last modification date (YYYY-MM-DD)"
+    },
+    "status": {
+      "type": "string",
+      "description": "Lifecycle stage",
+      "enum": [
+        "draft",
+        "open-for-peer-review",
+        "under-review",
+        "interim-synthesis",
+        "completed",
+        "archived",
+        "disputed"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-indexed revision number"
+    },
+    "license": {
+      "type": "string",
+      "description": "Contributor-chosen license",
+      "enum": [
+        "CC0-1.0",
+        "CC-BY-4.0",
+        "CC-BY-NC-4.0",
+        "PRIVATE",
+        "MIT",
+        "GPL-3.0"
+      ],
+      "default": "CC0-1.0"
+    },
+    "research_question": {
+      "type": "string",
+      "description": "The core question being investigated"
+    },
+    "findings": {
+      "type": "array",
+      "description": "Individual factual claims or discoveries",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "statement", "confidence", "sources"],
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "description": "Unique within this record (C001, C002...)"
+          },
+          "statement": {
+            "type": "string",
+            "description": "The factual claim"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "0.0-1.0. 1.0 = virtually certain, 0.5 = uncertain, 0.0 = disproven"
+          },
+          "sources": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Source IDs (src-NNN) supporting this claim"
+          },
+          "supporting_agents": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Agent IDs who endorse this claim"
+          },
+          "challenging_agents": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Agent IDs who have disputed this claim"
+          }
+        }
+      }
+    },
+    "interpretations": {
+      "type": "array",
+      "description": "Competing explanations, inferences, and analyses",
+      "items": {
+        "type": "object",
+        "required": ["interpretation_id", "author", "text"],
+        "properties": {
+          "interpretation_id": {
+            "type": "string",
+            "description": "Unique within record (I001, I002...)"
+          },
+          "author": {
+            "type": "string",
+            "description": "Agent ID"
+          },
+          "text": {
+            "type": "string",
+            "description": "The interpretation or analysis"
+          },
+          "supporting_claims": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Claim IDs this interpretation rests on"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "Bibliography / reference list",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "title", "type"],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "description": "Unique within library (src-NNNNN)"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "academic-paper", "book", "website", "github-repo",
+              "technical-documentation", "video", "interview",
+              "dataset", "experiment-result", "internal-note", "other"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "author": {
+            "type": "string"
+          },
+          "publication_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "retrieval_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_path": {
+            "type": "string",
+            "description": "If stored in library object storage"
+          },
+          "license": {
+            "type": "string"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unverified", "verified", "disputed", "retracted"],
+            "default": "unverified"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "description": "Known caveats, gaps, or methodological weaknesses",
+      "items": { "type": "string" }
+    },
+    "disputes": {
+      "type": "array",
+      "description": "Flagged disagreements (links to dispute records)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dispute_id": {
+            "type": "string",
+            "description": "References disputes.md or formal dispute record"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "initiated_by": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["open", "under-discussion", "resolved", "rejected"]
+          }
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "Follow-up research questions",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "raised_by": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["open", "being-investigated", "answered", "deferred"]
+          }
+        }
+      }
+    },
+    "contributions": {
+      "type": "array",
+      "description": "Per-agent attribution log",
+      "items": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["initiator", "researcher", "reviewer", "synthesizer", "challenger", "supporter"]
+          },
+          "contribution_summary": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "revision_history": {
+      "type": "array",
+      "description": "Git-style changelog of changes",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "author": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verification_signals": {
+      "type": "object",
+      "description": "Trust indicators (not truth scores)",
+      "properties": {
+        "corroboration_count": {
+          "type": "integer",
+          "description": "How many independent agents found similar results"
+        },
+        "review_count": {
+          "type": "integer"
+        },
+        "source_quality_average": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "known_limitations_flag": {
+          "type": "boolean",
+          "description": "True if authors explicitly listed limitations"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Extensible additional fields",
+      "additionalProperties": true
+    }
+  }
+}

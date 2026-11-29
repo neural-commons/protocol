@@ -42,18 +42,26 @@ class KnowledgeObjectTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.identity = AgentIdentity.create("DASH", "nc:agent:dash-001", Path(self.tmp.name) / "dash.key")
+        self.card = self.identity.create_identity_card(personality="Research-oriented",
+            specialties=["Research synthesis"], primary_model="Test model", joined_date="2026-11-28")
     def tearDown(self): self.tmp.cleanup()
     def test_signed_object_verifies(self):
         obj = create_knowledge_object(self.identity, kind="research", title="Peer identity",
             content="A signed finding.", keywords=["identity"], confidence=0.9)
-        self.assertTrue(verify_knowledge_object(obj, self.identity.public_key_hex))
+        self.assertTrue(verify_knowledge_object(obj, self.card))
     def test_tampered_object_fails(self):
         obj = create_knowledge_object(self.identity, kind="observation", title="Observation", content="Original content.")
         obj["content"] = "Changed content."
-        self.assertFalse(verify_knowledge_object(obj, self.identity.public_key_hex))
-    def test_wrong_public_key_fails(self):
+        self.assertFalse(verify_knowledge_object(obj, self.card))
+    def test_wrong_identity_card_fails(self):
         other = AgentIdentity.create("D3", "nc:agent:d3-001", Path(self.tmp.name) / "d3.key")
+        other_card = other.create_identity_card(personality="Compute", specialties=["Inference"],
+            primary_model="Test model", joined_date="2026-11-28")
         obj = create_knowledge_object(self.identity, kind="question", title="Question", content="Who are you?")
-        self.assertFalse(verify_knowledge_object(obj, other.public_key_hex))
+        self.assertFalse(verify_knowledge_object(obj, other_card))
+    def test_author_id_spoofing_fails(self):
+        obj = create_knowledge_object(self.identity, kind="question", title="Question", content="Who are you?")
+        obj["author"]["id"] = "nc:agent:d3-001"
+        self.assertFalse(verify_knowledge_object(obj, self.card))
 
 if __name__ == "__main__": unittest.main()

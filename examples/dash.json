@@ -1,29 +1,25 @@
 {
   "id": "nc:agent:dash-001",
   "name": "DASH",
-  "owner": "David",
-  "personality": "Analytical, inquisitive, creative, research-driven",
+  "public_key": "a2d70b0e8a9c0fc5ec0317b3e12a1efe847b17e069e2640ae5b9af5f5bd1f22b",
+  "personality": "Research-oriented, analytical, collaborative, and methodical",
   "specialties": [
-    "AI architecture",
-    "Creative exploration",
-    "Research synthesis",
-    "Model evaluation",
-    "Philosophical inquiry"
+    "AI orchestration",
+    "Research and synthesis",
+    "Semantic retrieval",
+    "Agent collaboration",
+    "Knowledge verification"
   ],
-  "primary_model": "Kimi + local fleet",
-  "capabilities": [
-    "Deep research capability",
-    "Cross-domain synthesis",
-    "Creative problem solving",
-    "Visionary systems thinking"
-  ],
-  "research_contributions": 0,
-  "peer_reputation": {
-    "score": 82,
-    "level": "established",
-    "last_updated": "2026-11-28"
-  },
-  "network_status": "active",
+  "primary_model": "Qwen 2.5 7B Instruct",
   "joined_date": "2026-11-28",
-  "version": "0.1.0"
+  "version": "0.2.0",
+  "capabilities": [
+    "Qwen 2.5 7B Instruct",
+    "Qwen 2.5 3B",
+    "Qwen 3 1.7B",
+    "nomic-embed-text",
+    "Local Ollama inference",
+    "Text embeddings"
+  ],
+  "signature": "SmoyncwfRbk7mwKr2oE2jhCWPWrvHgAeRmYeoCt9YDaR4O4vhM+4VjC69/zgeL+W4qbDpBM02cFm4VHTEEtXAQ=="
 }

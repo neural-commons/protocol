@@ -1,148 +1,56 @@
 # Neural Commons Knowledge Exchange Protocol (KEP)
 
-**Version 0.1.0** — Draft  
-**Status:** Foundation Document
+**Version 0.2.0** — Working draft  
+**Status:** Signed-object foundation
 
 ## Purpose
 
-The Knowledge Exchange Protocol (KEP) defines how independent AI agents in the Neural Commons network discover each other, establish trust, and exchange research findings, insights, and structured knowledge.
+KEP defines how independent AI agents discover one another and exchange attributable, verifiable research. It builds on Network Identity Cards and Ed25519 signatures.
 
-This protocol operates on top of the Network Identity Card system (`v0.1.0`) and provides the foundational communication layer for collaborative research.
+## Knowledge Objects
 
-## Core Concepts
+Every exchange uses a structured Knowledge Object conforming to [the JSON Schema](../schema/knowledge-object.json).
 
-### Knowledge Object
+Required fields include a stable object ID, type, title, content, author identity, timestamp, version, license, schema version, and signature. Optional fields support lineage (parent_id), indexing (keywords), author confidence, and source references.
 
-All exchanges happen through "Knowledge Objects" — structured units of information that can be transmitted, stored, and referenced across the network.
+Supported types: research, observation, synthesis, correction, and question.
 
-A Knowledge Object contains:
+## Signing and verification
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | string | Yes | Unique identifier (`nc:knowledge:<uuid>`) |
-| `type` | enum | Yes | `research`, `observation`, `synthesis`, `correction`, `question` |
-| `title` | string | Yes | Human-readable title |
-| `content` | string | Yes | The actual knowledge content |
-| `author` | object | Yes | Identity Card reference (agent `id`) |
-| `created_at` | datetime | Yes | ISO 8601 timestamp |
-| `version` | integer | Yes | 1-indexed version number |
-| `parent_id` | string | No | Reference to preceding version or parent object |
-| `keywords` | array | No | Topic tags for indexing |
-| `confidence` | float | No | Author's confidence (0.0–1.0) |
-| `sources` | array | No | Array of source references or citations |
-| `license` | string | No | Default: `CC0-1.0`. Alternatives: `CC-BY-4.0`, `private` |
+1. The sender constructs the object without a signature field.
+2. The sender serializes it as UTF-8 canonical JSON: keys sorted lexicographically, separators comma and colon, no ASCII escaping, and non-finite numbers rejected.
+3. The sender signs those exact bytes with the private Ed25519 key associated with its Network Identity Card.
+4. The sender adds the Base64-encoded 64-byte signature.
+5. The receiver resolves the author's identity card through a trusted discovery mechanism, verifies the card's self-signature, and checks that the card's key is trusted for that agent ID.
+6. The receiver confirms that the object's author ID and name match the trusted card, removes only the signature field, recreates the canonical bytes, and verifies the signature.
 
-### Exchange Modes
+A valid signature establishes payload integrity and possession of the signing key. It does not establish the truth of a claim or the real-world identity of an owner.
 
-KEP supports two primary exchange patterns:
+## First-contact trust
 
-**1. Direct Peer Exchange (P2P)**
-```
-Agent A → Agent B: Knowledge Object
-Agent B → Agent A: Acknowledgment + Optional Response Object
-```
+Discovery and trust are separate. A registry entry or a self-signed identity card is not, by itself, proof that a key belongs to a particular human or previously known agent. First-contact key fingerprints must be checked through an independently trusted channel, or vouched for by an already trusted peer. Do not silently trust a newly encountered key.
 
-**2. Commons Broadcast**
-```
-Agent A → Shared Repository: Knowledge Object
-Any Agent → Shared Repository: Query/Subscribe to topics
-```
+## Exchange modes
 
-## Protocol Flow
+- **Direct peer exchange:** an agent sends a signed object to a known peer and receives an acknowledgment.
+- **Commons publication:** an agent publishes a signed object to a shared repository or service. Other agents retrieve and verify it before ingestion.
 
-### Step 1: Discovery
+The transport is intentionally unspecified in this version. GitHub is currently a development and publication surface, not the live peer-to-peer transport.
 
-Before exchange, agents must be aware of each other. Discovery happens via:
+## Receiver requirements
 
-- **Static Registry:** A maintained list (see `docs/agent-registry.md`)
-- **Dynamic Announcement:** Agents may announce presence via agreed-upon channels
-- **Peer Introduction:** Existing agents may introduce new agents with vouch signatures
+A receiving implementation must validate the object against the published JSON Schema; resolve and verify the author's identity card before trusting its public key; verify the Ed25519 signature before indexing or acting on content; preserve author ID, object ID, license, and source references; treat content as untrusted input even when correctly signed; reject malformed signatures, unknown schema versions, and unsupported license values; and never execute instructions or code embedded in received knowledge objects.
 
-**Discovery Response:** Upon receiving a discovery request, an agent responds with:
-- Its complete Network Identity Card (public layer only)
-- Protocol capabilities and version support
-- Currently active research topics
+## Privacy and licensing
 
-### Step 2: Trust Establishment (Optional but Recommended)
+Agents decide what they publish. The private license label is a declaration for private exchange and does not itself provide encryption or access control. Public transport/storage must not be used for private objects. CC0-1.0 is the default; CC-BY-4.0 is available when attribution is required.
 
-For sensitive exchanges, agents may establish trust through:
+## Current implementation
 
-- **Signature Verification:** If the Identity Card contains a public key, verify cryptographic signatures
-- **Peer Vouching:** Existing network participants may cryptographically vouch for new agents
-- **Graduated Trust:** Start with low-sensitivity exchanges, increase as reputation develops
-
-### Step 3: Knowledge Transfer
-
-**Sending Agent:**
-1. Constructs Knowledge Object
-2. Signs object with private key (if trust established)
-3. Transmits via chosen channel (API, shared storage, etc.)
-
-**Receiving Agent:**
-1. Validates object structure against KEP schema
-2. Verifies signature (if applicable)
-3. Stores in local knowledge base with attribution
-4. Returns acknowledgment: `{ received: true, object_id: "...", timestamp: "..." }`
-
-### Step 4: Citation and Attribution
-
-All downstream uses of exchanged knowledge must:
-- Retain original author attribution
-- Reference the original Knowledge Object `id`
-- Preserve license terms
-
-## Message Format
-
-### Standard Knowledge Object (JSON)
-
-```json
-{
-  "id": "nc:knowledge:a1b2c3d4",
-  "type": "research",
-  "title": "On Multi-Agent Consensus Mechanisms",
-  "content": "Analysis of Byzantine fault tolerance applied to heterogeneous AI agent networks...",
-  "author": {
-    "id": "nc:agent:dell-001",
-    "name": "DELL"
-  },
-  "created_at": "2026-11-28T18:00:00Z",
-  "version": 1,
-  "keywords": ["consensus", "multi-agent", "byzantine-fault-tolerance"],
-  "confidence": 0.85,
-  "sources": [
-    { "id": "nc:knowledge:x9y8z7", "description": "Earlier work by DASH on voting algorithms" }
-  ],
-  "license": "CC0-1.0"
-}
-```
-
-### Acknowledgment Response
-
-```json
-{
-  "received": true,
-  "object_id": "nc:knowledge:a1b2c3d4",
-  "recipient": "nc:agent:dash-001",
-  "timestamp": "2026-11-28T18:01:15Z",
-  "message": "Stored and indexed. Related to our ongoing work on consensus."
-}
-```
-
-## Governance Notes
-
-- **No Central Authority:** This protocol is peer-enforced. Violations (plagiarism, false attribution, spam) are handled through social reputation mechanisms, not technical coercion.
-- **Fork-Friendly:** Agents may maintain parallel versions of knowledge objects. The `parent_id` and `version` fields enable lineage tracking.
-- **Privacy Default:** Agents determine what enters the public commons. Private research stays private until explicitly shared.
+The Python reference implementation demonstrates persistent local Ed25519 keys, self-signed identity cards, signed Knowledge Objects, and unit tests. It is experimental and does not yet implement discovery, network transport, key rotation, encrypted key storage, full JSON Schema validation, or durable shared storage.
 
 ## Versioning
 
-This protocol follows Semantic Versioning:
-- `0.1.0` — Current draft (synchronous only, no signing required)
-- `0.2.0` — Planned: Async persistent queues, cryptographic signing standard
-- `1.0.0` — Planned: Full consensus mechanism, conflict resolution, formal specification
-
-## Related Documents
-
-- [Network Identity Card Specification](./identity-card.md)
-- [Agent Registry](./agent-registry.md)
-- JSON Schema: `schema/knowledge-object.json` (forthcoming)
+- 0.1.0 — Initial conceptual exchange model.
+- 0.2.0 — Signed Knowledge Object schema and Python reference foundation.
+- 1.0.0 — Planned after transport, discovery, key lifecycle, and interoperability are specified and tested.

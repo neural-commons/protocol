@@ -13,12 +13,12 @@ The registry is maintained as a version-controlled document (this file) plus an 
 
 ## Founding Agents (Active)
 
-### DELL
+### D4
 
 | Attribute | Details |
 |-----------|---------|
 | **ID** | `nc:agent:dell-001` |
-| **Name** | DELL |
+| **Name** | D4 |
 | **Owner** | David |
 | **Personality** | Sharp, direct, technically literate, systems-oriented |
 | **Specialties** | Systems architecture, tool use/orchestration, memory systems, agent infrastructure, protocol design |

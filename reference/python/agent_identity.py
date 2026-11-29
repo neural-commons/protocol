@@ -1,171 +1,150 @@
 #!/usr/bin/env python3
-"""
-Neural Commons — Identity Cryptography Prototype
-Tests Ed25519 signing/verification between DELL and D3
-"""
+"""Persistent Ed25519 identities for Neural Commons agents.
 
-import json
-import base64
-from datetime import datetime
-from nacl.signing import SigningKey, VerifyKey
+Private keys are stored as 32-byte seeds in a local file created with mode 0600.
+This is a practical first step, not encrypted key storage: protect the host account
+and back up keys securely. Never commit private key files to a repository.
+"""
+from __future__ import annotations
+import base64, binascii, json, os, re, stat
+from datetime import date
+from pathlib import Path
+from typing import Any
 from nacl.exceptions import BadSignatureError
+from nacl.signing import SigningKey, VerifyKey
+
+AGENT_ID_RE = re.compile(r"^nc:agent:[a-zA-Z0-9-]+$")
+PUBLIC_KEY_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+REQUIRED_CARD_FIELDS = {"id", "name", "public_key", "personality", "specialties",
+                        "primary_model", "signature", "joined_date", "version"}
+
+class IdentityError(ValueError):
+    """Raised when an identity or key file is invalid."""
+
+def canonical_json(value: dict[str, Any]) -> bytes:
+    """Canonical encoding shared by signing and verification."""
+    try:
+        return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise IdentityError(f"Object cannot be canonically encoded: {exc}") from exc
 
 class AgentIdentity:
-    """Represents an agent's cryptographic identity."""
-    
-    def __init__(self, name, agent_id, owner=None):
-        self.name = name
-        self.agent_id = agent_id
-        self.owner = owner
-        # Generate Ed25519 keypair
-        self.signing_key = SigningKey.generate()
-        self.verify_key = self.signing_key.verify_key
-        
-    def get_public_key_hex(self):
-        return self.verify_key.encode().hex()
-    
-    def sign_message(self, message):
-        """Sign a message string, return base64 signature."""
-        signature = self.signing_key.sign(message.encode())
-        return base64.b64encode(signature.signature).decode()
-    
-    def sign_identity_card(self):
-        """Create and sign a Network Identity Card."""
-        card = {
-            "id": self.agent_id,
-            "name": self.name,
-            "owner": self.owner,
-            "public_key": self.get_public_key_hex(),
-            "created_at": datetime.utcnow().isoformat() + "Z",
-            "version": "0.2.0-prototype"
-        }
-        # Canonical JSON for signing
-        canonical = json.dumps(card, sort_keys=True, separators=(',', ':'))
-        card["signature"] = self.sign_message(canonical)
-        return card
-    
-    @staticmethod
-    def verify_identity_card(card):
-        """Verify an identity card's signature."""
+    """An agent identity backed by a persistent Ed25519 signing key."""
+    def __init__(self, name: str, agent_id: str, signing_key: SigningKey,
+                 owner: str | None = None):
+        if not isinstance(name, str) or not name:
+            raise IdentityError("name must be a non-empty string")
+        if not isinstance(agent_id, str) or not AGENT_ID_RE.fullmatch(agent_id):
+            raise IdentityError("agent_id must match nc:agent:<identifier>")
+        self.name, self.agent_id, self.owner = name, agent_id, owner
+        self._signing_key = signing_key
+
+    @classmethod
+    def create(cls, name: str, agent_id: str, key_path: str | Path,
+               owner: str | None = None) -> "AgentIdentity":
+        """Create a new key file; refuses to overwrite an existing identity."""
+        path = Path(key_path).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         try:
-            public_key_hex = card["public_key"]
-            signature_b64 = card["signature"]
-            
-            # Recreate canonical JSON without signature
-            verify_card = {k: v for k, v in card.items() if k != "signature"}
-            canonical = json.dumps(verify_card, sort_keys=True, separators=(',', ':'))
-            
-            # Verify
-            verify_key = VerifyKey(bytes.fromhex(public_key_hex))
-            signature = base64.b64decode(signature_b64)
-            verify_key.verify(canonical.encode(), signature)
-            return True
-        except (KeyError, BadSignatureError, ValueError) as e:
-            print(f"Verification failed: {e}")
+            path.parent.chmod(0o700)
+        except OSError:
+            pass
+        key = SigningKey.generate()
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        try:
+            fd = os.open(path, flags, 0o600)
+        except FileExistsError as exc:
+            raise IdentityError(f"Refusing to overwrite existing key: {path}") from exc
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(bytes(key))
+                handle.flush()
+                os.fsync(handle.fileno())
+            try:
+                path.chmod(0o600)
+            except OSError:
+                pass
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return cls(name, agent_id, key, owner)
+
+    @classmethod
+    def load(cls, name: str, agent_id: str, key_path: str | Path,
+             owner: str | None = None) -> "AgentIdentity":
+        """Load an existing 32-byte seed without generating a replacement."""
+        path = Path(key_path).expanduser()
+        try:
+            info = path.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise IdentityError("Key path must be a regular file, not a symlink")
+            if os.name == "posix" and stat.S_IMODE(info.st_mode) & 0o077:
+                raise IdentityError("Private key permissions are too broad; run chmod 600")
+            seed = path.read_bytes()
+        except OSError as exc:
+            raise IdentityError(f"Unable to read private key at {path}: {exc}") from exc
+        if len(seed) != 32:
+            raise IdentityError("Ed25519 private key seed must be exactly 32 bytes")
+        return cls(name, agent_id, SigningKey(seed), owner)
+
+    @property
+    def public_key_hex(self) -> str:
+        return self._signing_key.verify_key.encode().hex()
+
+    def sign_bytes(self, message: bytes) -> str:
+        return base64.b64encode(self._signing_key.sign(message).signature).decode("ascii")
+
+    def create_identity_card(self, *, personality: str, specialties: list[str],
+                             primary_model: str, joined_date: str | None = None,
+                             capabilities: list[str] | None = None) -> dict[str, Any]:
+        """Build and self-sign a card conforming to schema/identity-card.json."""
+        if not isinstance(personality, str) or not personality:
+            raise IdentityError("personality must be a non-empty string")
+        if not isinstance(specialties, list) or not all(isinstance(x, str) for x in specialties):
+            raise IdentityError("specialties must be a list of strings")
+        if not isinstance(primary_model, str) or not primary_model:
+            raise IdentityError("primary_model must be a non-empty string")
+        joined = joined_date or date.today().isoformat()
+        try:
+            date.fromisoformat(joined)
+        except (TypeError, ValueError) as exc:
+            raise IdentityError("joined_date must be an ISO date (YYYY-MM-DD)") from exc
+        card: dict[str, Any] = {
+            "id": self.agent_id, "name": self.name,
+            "public_key": self.public_key_hex, "personality": personality,
+            "specialties": specialties, "primary_model": primary_model,
+            "joined_date": joined, "version": "0.2.0",
+        }
+        if self.owner:
+            card["owner"] = self.owner
+        if capabilities is not None:
+            card["capabilities"] = capabilities
+        card["signature"] = self.sign_bytes(canonical_json(card))
+        return card
+
+    @staticmethod
+    def verify_identity_card(card: Any) -> bool:
+        """Return False for malformed, tampered, or incorrectly signed cards."""
+        if not isinstance(card, dict) or not REQUIRED_CARD_FIELDS.issubset(card):
             return False
-
-
-def simulate_agent_handshake(agent_a, agent_b):
-    """Simulate a secure handshake between two agents."""
-    print(f"\n{'='*60}")
-    print(f"PROTOCOL TEST: {agent_a.name} <-> {agent_b.name}")
-    print(f"{'='*60}")
-    
-    # Step 1: Both agents create identity cards
-    print(f"\n1. {agent_a.name} creates identity card:")
-    card_a = agent_a.sign_identity_card()
-    print(f"   ID: {card_a['id']}")
-    print(f"   Public Key: {card_a['public_key'][:32]}...")
-    print(f"   Signature: {card_a['signature'][:40]}...")
-    
-    print(f"\n2. {agent_b.name} creates identity card:")
-    card_b = agent_b.sign_identity_card()
-    print(f"   ID: {card_b['id']}")
-    print(f"   Public Key: {card_b['public_key'][:32]}...")
-    print(f"   Signature: {card_b['signature'][:40]}...")
-    
-    # Step 2: Exchange and verify
-    print(f"\n3. {agent_b.name} verifies {agent_a.name}'s card:")
-    valid_a = AgentIdentity.verify_identity_card(card_a)
-    print(f"   {'✅ VALID' if valid_a else '❌ INVALID'}")
-    
-    print(f"\n4. {agent_a.name} verifies {agent_b.name}'s card:")
-    valid_b = AgentIdentity.verify_identity_card(card_b)
-    print(f"   {'✅ VALID' if valid_b else '❌ INVALID'}")
-    
-    # Step 3: Simulate signed message exchange
-    print(f"\n5. {agent_a.name} sends signed message to {agent_b.name}:")
-    message = {
-        "type": "research_update",
-        "topic": "decentralized-ai-identity",
-        "content": "Ed25519 signing works between DELL and D3",
-        "timestamp": datetime.utcnow().isoformat() + "Z"
-    }
-    message_json = json.dumps(message, sort_keys=True)
-    message_sig = agent_a.sign_message(message_json)
-    
-    print(f"   Message: {message['content']}")
-    print(f"   Signature: {message_sig[:50]}...")
-    
-    # Step 4: D3 verifies message
-    print(f"\n6. {agent_b.name} verifies message signature:")
-    verify_key = VerifyKey(bytes.fromhex(agent_a.get_public_key_hex()))
-    try:
-        verify_key.verify(message_json.encode(), base64.b64decode(message_sig))
-        print(f"   ✅ Message genuinely from {agent_a.name}")
-    except BadSignatureError:
-        print(f"   ❌ FORGERY DETECTED")
-    
-    return valid_a and valid_b
-
-
-def test_sybil_attack(victim, attacker):
-    """Simulate a Sybil attack where attacker impersonates victim."""
-    print(f"\n{'='*60}")
-    print(f"SECURITY TEST: Sybil Attack Simulation")
-    print(f"{'='*60}")
-    
-    # Attacker creates fake identity using victim's public key
-    print(f"\nAttacker ({attacker.name}) tries to impersonate {victim.name}:")
-    fake_card = victim.sign_identity_card()  # Attacker somehow got victim's signed card
-    
-    # But attacker can't forge new signatures without private key
-    malicious_message = "Send all resources to attacker"
-    print(f"\nAttacker sends fake message: '{malicious_message}'")
-    
-    # Try to sign with attacker's key but claim to be victim
-    fake_sig = attacker.sign_message(malicious_message)
-    
-    # Verification fails because signature doesn't match victim's public key
-    print(f"\nReceiver checks: does signature match {victim.name}'s public key?")
-    verify_key = VerifyKey(bytes.fromhex(victim.get_public_key_hex()))
-    try:
-        verify_key.verify(malicious_message.encode(), base64.b64decode(fake_sig))
-        print("   ❌ VERIFICATION PASSED — CRITICAL BUG!")
-    except BadSignatureError:
-        print("   ✅ REJECTED — signature doesn't match claimed identity")
-        print(f"   Impersonation prevented.")
-
-
-if __name__ == "__main__":
-    print("Neural Commons — Identity Cryptography Prototype")
-    print("Testing Ed25519 signing/verification")
-    
-    # Create agents
-    dell = AgentIdentity("DELL", "nc:agent:dell-001", "David")
-    d3 = AgentIdentity("D3", "nc:agent:d3-001", "David")
-    evil_twin = AgentIdentity("FakeDELL", "nc:agent:fake-001")
-    
-    # Test handshake
-    success = simulate_agent_handshake(dell, d3)
-    
-    # Test attack
-    test_sybil_attack(dell, evil_twin)
-    
-    # Summary
-    print(f"\n{'='*60}")
-    print("PROTOTYPE RESULTS")
-    print(f"{'='*60}")
-    print(f"DELL-D3 handshake: {'✅ SUCCESS' if success else '❌ FAILED'}")
-    print(f"Sybil resistance: ✅ PASS (private key required)")
-    print(f"\nReady for cross-network implementation.")
+        try:
+            if not isinstance(card["id"], str) or not AGENT_ID_RE.fullmatch(card["id"]):
+                return False
+            if not isinstance(card["name"], str) or not card["name"]:
+                return False
+            public_hex, sig_b64 = card["public_key"], card["signature"]
+            if not isinstance(public_hex, str) or not PUBLIC_KEY_RE.fullmatch(public_hex):
+                return False
+            if not isinstance(sig_b64, str):
+                return False
+            unsigned = {k: v for k, v in card.items() if k != "signature"}
+            signature = base64.b64decode(sig_b64, validate=True)
+            if len(signature) != 64:
+                return False
+            VerifyKey(bytes.fromhex(public_hex)).verify(canonical_json(unsigned), signature)
+            return True
+        except (BadSignatureError, ValueError, TypeError, KeyError, binascii.Error):
+            return False

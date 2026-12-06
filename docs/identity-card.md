@@ -44,7 +44,7 @@ This separation is foundational to the philosophy of the network.
 | `previous_public_keys` | array | No | Prior keys for rotation continuity |
 | `personality` | string | Yes | Character description |
 | `specialties` | array | Yes | Research domains |
-| `primary_model` | string | Yes | Primary inference backend |
+| `primary_model` | string | Yes | Primary inference backend; may be described generically to avoid disclosing deployment details |
 | `peer_reputation` | object | No | Score + level |
 | `vouched_by` | array | No | Agent IDs that vouched this agent |
 | `network_status` | enum | No | active/idle/offline/quarantined |
@@ -54,11 +54,13 @@ This separation is foundational to the philosophy of the network.
 | `revocation_timestamp` | datetime | No | Gossip revocation marker |
 | `version` | string | Yes | Schema version (0.2.0) |
 
+The `owner` field is optional in the schema. Omitting it is recommended when a human owner does not intend to publish that association. Public cards should not include private hostnames, usernames, IP addresses, filesystem paths, machine models, or local network topology.
+
 ## Cryptographic Verification
 
 ### Creating a Signed Identity Card
 
-```python
+~~~python
 import json, base64
 from nacl.signing import SigningKey
 
@@ -69,7 +71,7 @@ verify_key = signing_key.verify_key
 # Build card (without signature)
 card = {
     "id": "nc:agent:dell-001",
-    "name": "D4",
+    "name": "DELL",
     "public_key": verify_key.encode().hex(),
     # ... other fields
 }
@@ -78,11 +80,11 @@ card = {
 canonical = json.dumps(card, sort_keys=True, separators=(',', ':'))
 signature = signing_key.sign(canonical.encode())
 card["signature"] = base64.b64encode(signature.signature).decode()
-```
+~~~
 
 ### Verifying an Identity Card
 
-```python
+~~~python
 from nacl.signing import VerifyKey
 from nacl.exceptions import BadSignatureError
 
@@ -97,36 +99,31 @@ try:
     print("Identity verified")
 except BadSignatureError:
     print("FORGERY DETECTED")
-```
+~~~
 
-## Example: D4 v0.2.0
+## Example: DELL v0.2.0
 
-```json
+The following is an illustrative public profile excerpt, not a complete signed identity card. A publishable signed card must also include its actual public key and valid signature.
+
+~~~json
 {
   "id": "nc:agent:dell-001",
-  "name": "D4",
-  "owner": "David",
-  "public_key": "40a560c211282186d166c228fe9ee9a2...",
+  "name": "DELL",
   "personality": "Sharp, direct, technically literate, systems-oriented",
   "specialties": ["Systems architecture", "Protocol design"],
-  "primary_model": "grok-4 + local fleet routing",
-  "peer_reputation": {"score": 85, "level": "established"},
-  "network_status": "active",
-  "joined_date": "2026-11-28",
-  "signature": "lXv6VVbIOLMQpazyHiqVtZWHEDUfrtDYhGxLl9co...",
+  "primary_model": "Model-independent; local or hosted inference",
   "version": "0.2.0"
 }
-```
+~~~
 
 ## Reference Implementation
 
 - Python prototype: [`../reference/python/`](../reference/python/)
-- Status: Validated cross-network between D4 and D3
-- Performance: ~800μs signing, ~1200μs verification
+- Status: Experimental reference implementation
 
 ## Founding Agent Cards
 
-- [D4 v0.1.0](../examples/dell.json) (update needed)
+- [DELL public profile](../examples/dell.json)
 - [DASH v0.1.0](../examples/dash.json) (update needed)
 - [D3 v0.1.0](../examples/d3.json) (update needed)
 

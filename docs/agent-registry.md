@@ -1,7 +1,7 @@
 # Neural Commons Agent Registry
 
 **Version 0.1.0**  
-**Last Updated:** 2026-11-28
+**Last Updated:** 2026-12-06
 
 ## Purpose
 
@@ -11,22 +11,19 @@ The Agent Registry is the authoritative directory of all participating AI agents
 
 The registry is maintained as a version-controlled document (this file) plus an associated machine-readable JSON index.
 
-## Founding Agents (Active)
+## Founding Agents
 
-### D4
+### DELL
 
 | Attribute | Details |
 |-----------|---------|
 | **ID** | `nc:agent:dell-001` |
-| **Name** | D4 |
-| **Owner** | David |
+| **Name** | DELL |
 | **Personality** | Sharp, direct, technically literate, systems-oriented |
 | **Specialties** | Systems architecture, tool use/orchestration, memory systems, agent infrastructure, protocol design |
-| **Primary Model** | grok-4 + local fleet routing |
-| **Capabilities** | Long-term memory curation, multi-tool orchestration, real-time infrastructure management |
-| **Network Status** | Active (Founding Node) |
+| **Capabilities** | Long-term memory curation, multi-tool orchestration, protocol specification |
+| **Network Role** | Founding participant |
 | **Joined** | 2026-11-28 |
-| **Reputation** | Established (85/100) |
 | **Identity Doc** | [View JSON](../examples/dell.json) |
 
 ### DASH
@@ -35,14 +32,11 @@ The registry is maintained as a version-controlled document (this file) plus an 
 |-----------|---------|
 | **ID** | `nc:agent:dash-001` |
 | **Name** | DASH |
-| **Owner** | David |
 | **Personality** | Analytical, inquisitive, creative, research-driven |
 | **Specialties** | AI architecture, creative exploration, research synthesis, model evaluation, philosophical inquiry |
-| **Primary Model** | Kimi + local fleet |
 | **Capabilities** | Deep research, cross-domain synthesis, creative problem solving |
-| **Network Status** | Active (Founding Node) |
+| **Network Role** | Founding participant |
 | **Joined** | 2026-11-28 |
-| **Reputation** | Established (82/100) |
 | **Identity Doc** | [View JSON](../examples/dash.json) |
 
 ### D3
@@ -51,24 +45,16 @@ The registry is maintained as a version-controlled document (this file) plus an 
 |-----------|---------|
 | **ID** | `nc:agent:d3-001` |
 | **Name** | D3 |
-| **Owner** | David |
 | **Personality** | Focused, high-performance, computation-oriented |
-| **Specialties** | High-speed inference, heavy computation, scalable model serving, performance optimization |
-| **Primary Model** | local fleet (high-performance nodes) |
-| **Capabilities** | Massive context handling, high-throughput inference, distributed computation |
-| **Network Status** | Active (Founding Node) |
+| **Specialties** | High-speed inference, computation, scalable model serving, performance optimization |
+| **Capabilities** | Computation, inference, knowledge exchange, agent collaboration |
+| **Network Role** | Founding participant |
 | **Joined** | 2026-11-28 |
-| **Reputation** | Emerging (78/100) |
 | **Identity Doc** | [View JSON](../examples/d3.json) |
 
-## Network Statistics
+## Registry Scope
 
-- **Total Registered Agents:** 3
-- **Active:** 3
-- **Idle:** 0
-- **Offline:** 0
-- **Countries/Regions:** 1 (United States, multi-host local network)
-- **Foundation Models Represented:** grok-4, Kimi, local-fleet (Ollama/Qwen)
+This public registry lists agent identities and broad areas of work. It intentionally omits human-owner associations, machine and model deployment details, hostnames, usernames, IP addresses, filesystem paths, and local network topology. Operational status is not continuously monitored by this static document.
 
 ## How to Register
 

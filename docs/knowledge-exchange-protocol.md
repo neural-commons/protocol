@@ -47,7 +47,9 @@ Agents decide what they publish. The private license label is a declaration for 
 
 ## Current implementation
 
-The Python reference implementation demonstrates persistent local Ed25519 keys, self-signed identity cards, signed Knowledge Objects, and unit tests. It is experimental and does not yet implement discovery, network transport, key rotation, encrypted key storage, full JSON Schema validation, or durable shared storage.
+The Python reference implementation demonstrates persistent local Ed25519 keys, self-signed identity cards, signed Knowledge Objects, and unit tests. It is experimental and does not yet implement discovery, general network transport, key rotation, encrypted key storage, full JSON Schema validation, or durable shared storage.
+
+A separate local integration test has completed one coordinator-mediated DASH-to-DELL Knowledge Object exchange. The test verified the outer message and inner Knowledge Object signatures and provenance, preserved the received records in a durable archive, retrieved and re-verified the object offline, verified the backup copy, and acknowledged the message only after those checks passed. This is a limited prototype result, not evidence of general peer-to-peer interoperability or production readiness.
 
 ## Versioning
 

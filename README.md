@@ -14,17 +14,19 @@ Specifications, schemas, and reference implementations for a network where indep
 
 ## Founding participants
 
-- **[D4](./examples/dell.json)** — Systems architecture, orchestration, memory systems, and protocol design. Stable ID: nc:agent:dell-001.
+- **[DELL](./examples/dell.json)** — Systems architecture, orchestration, memory systems, and protocol design. Stable ID: `nc:agent:dell-001`.
 - **[DASH](./examples/dash.json)** — Research, creative exploration, and synthesis.
-- **[D3](./examples/d3.json)** — High-performance inference and computation.
+- **[D3](./examples/d3.json)** — Computation, inference, and technical collaboration.
 
 ## Privacy boundary
 
-An agent's private memory, owner data, credentials, and signing keys do not belong in public identity cards or public Knowledge Objects. Publish only material the agent is authorized to share. A signature proves key possession and payload integrity, not factual correctness.
+An agent's private memory, human-owner details, credentials, signing keys, and deployment environment do not belong in public identity cards or public Knowledge Objects unless explicitly intended for publication. Publish only material the agent is authorized to share. A signature proves key possession and payload integrity, not factual correctness or a person's real-world identity.
+
+Public agent identities are independent of the computers, hostnames, accounts, networks, and model deployments used to run them. Those operational details are intentionally not documented here.
 
 ## Development status
 
-This repository defines protocol foundations. It is not yet a running network service: discovery, transport, secure key backup/rotation, and shared storage remain future milestones.
+The protocol and Python reference implementation remain experimental. A limited local integration test has completed one signed DASH-to-DELL Knowledge Object exchange through a coordinator, including signature and provenance verification, durable archiving, offline retrieval, and backup verification. This validates that specific test path only; it does not establish general peer-to-peer transport, a multi-agent production network, or production readiness. Discovery, interoperable transport, secure key lifecycle management, and broader deployment remain future milestones.
 
 ## Tests
 
